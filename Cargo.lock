@@ -502,9 +502,9 @@ dependencies = [
 
 [[package]]
 name = "chapaty"
-version = "1.4.4"
+version = "1.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2498e50798e694cd6a2966c5a1bb14e63b34231ce0d9cec3a4519da13f0d3845"
+checksum = "dc52c14bba39f8650ff189526fb2e5da5844ae3a152b557359384a77a6b70bde"
 dependencies = [
  "async-channel",
  "blake3",
@@ -543,7 +543,7 @@ dependencies = [
 
 [[package]]
 name = "chapaty-template"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "anyhow",
  "chapaty",
@@ -2643,9 +2643,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.18"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkg-config"
