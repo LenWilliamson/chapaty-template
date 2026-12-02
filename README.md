@@ -116,16 +116,11 @@ _(Example: Checking out tag `v1.1.2+5` guarantees you are using the 5th iteratio
 
 ## Tearsheet Pages
 
-The three pages in `visualization/` are built in the [chapaty-tearsheet][tearsheet-repo] repository and compiled into the binary by `src/tearsheet.rs`. After a run, it fills in the results and writes `tearsheet.html`: the dashboard when there are trades, a "no trades" page when there are none, and an error page if making the page failed.
+The three pages in `visualization/` come prebuilt and are compiled into the binary by `src/tearsheet.rs`. After a run, it fills in the results and writes `tearsheet.html`: the dashboard when there are trades, a "no trades" page when there are none, and an error page if making the page failed.
 
-The core library decides the shape of the data the pages read, so the pages belong to one `chapaty` version. As a template user, `make update` brings you matching pages. Template maintainers update them like this (`make eject` removes the script):
+The core library decides the shape of the data the pages read, so the pages belong to one `chapaty` version. As a template user, `make update` brings you matching pages, so you never build them yourself.
 
-```bash
-cd ../chapaty-tearsheet && npm run build && cd -
-./bin/sync-tearsheet.sh
-```
-
-The script copies the pages and records the `chapaty` version from `Cargo.lock` in `visualization/CHAPATY_VERSION`. `bin/pre-push.sh` and CI fail when the template moves to another version without a new sync.
+Template maintainers copy new pages in with `./bin/sync-tearsheet.sh` (`make eject` removes the script). It only copies pages whose `chapaty` version is the one in `Cargo.lock`. `bin/pre-push.sh` and CI fail when the template moves to another version without a new sync.
 
 ## Repository Layout
 
@@ -150,7 +145,7 @@ chapaty-template/
 ├── bin/
 │   ├── build-images.sh          # Builds the container images locally, never pushes (you may delete this)
 │   ├── pre-push.sh              # fmt + clippy + audit + test + doc + build (you may delete this)
-│   └── sync-tearsheet.sh        # Copies the built tearsheet pages from chapaty-tearsheet (you may delete this)
+│   └── sync-tearsheet.sh        # Copies new tearsheet pages into visualization/ (you may delete this)
 ├── deploy/
 │   └── docker/                  # Container images for the hosted service (you may delete this)
 │       ├── Dockerfile.agent     # Per run image: compiles one strategy, then a tiny runtime image
@@ -179,7 +174,7 @@ chapaty-template/
 │   ├── crash.rs                 # Panic hook + fatal-error reporting (stderr + optional GCS upload)
 │   ├── main.rs                  # Runner (async tokio main)
 │   └── tearsheet.rs             # Writes tearsheet.html (falls back to the error page, synced by `make update`, do not edit)
-├── visualization/               # Tearsheet pages, built in chapaty-tearsheet (do not edit)
+├── visualization/               # Prebuilt tearsheet pages (do not edit)
 │   ├── CHAPATY_VERSION          # The chapaty version the pages were synced for
 │   ├── dashboard.html
 │   ├── error.html
@@ -229,7 +224,6 @@ By using Chapaty, you acknowledge that **you are solely responsible for any trad
 [hf-datasets]: https://huggingface.co/datasets/chapaty/environments
 [chapaty-repo-issues]: https://github.com/LenWilliamson/chapaty/issues
 [template-repo-issues]: https://github.com/LenWilliamson/chapaty-template/issues
-[tearsheet-repo]: https://github.com/LenWilliamson/chapaty-tearsheet
 [gymnasium]: https://github.com/Farama-Foundation/Gymnasium
 [blog-deep-dive]: https://dev.to/len_chapaty/an-open-source-gym-style-backtesting-framework-for-algorithmic-trading-in-rust-53fg
 [workflow-gif]: https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.amazonaws.com%2Fuploads%2Farticles%2F09ihqa1cehty46nxipg1.gif

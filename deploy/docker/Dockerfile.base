@@ -87,8 +87,8 @@ RUN mkdir -p src \
 COPY src ./src
 
 # The tearsheet pages are compiled into the binary with include_str!, so they
-# have to be present for the build. They only change when they are synced
-# from the chapaty-tearsheet repository.
+# have to be present for the build. They are prebuilt and only change when new
+# pages are synced in.
 COPY visualization ./visualization
 
 # The target/release holds a compiled artifact for every dependency, so a later

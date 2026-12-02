@@ -184,4 +184,4 @@ _Note for LLM: If `make run` writes the error page as `tearsheet.html`, or no te
    ```
    Do not blindly fire market orders without checking if price data exists; otherwise, it will be rejected as an invalid action.
 6. **Streaming warmup must fit in one episode:** The agent's `reset()` runs at every episode boundary and clears every streaming indicator. If an indicator's warmup is longer than one episode (for example an EMA(20) on daily candles with `EpisodeLength::Day`), it never produces a value, the agent never trades, and the run still finishes without an error. Check this in the spec (Phase 3, section 2) and again before handoff.
-7. **The Tearsheet is Off-Limits:** Do not modify `src/tearsheet.rs` or the files in `visualization/`. The pages are built in the `chapaty-tearsheet` repository and must match the core library version. Leave them exactly as they are.
+7. **The Tearsheet is Off-Limits:** Do not modify `src/tearsheet.rs` or the files in `visualization/`. The pages are prebuilt and must match the core library version. Leave them exactly as they are.

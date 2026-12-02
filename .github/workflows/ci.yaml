@@ -52,7 +52,8 @@ jobs:
 
       # 5. The tearsheet pages in visualization/ must belong to the chapaty
       # version in Cargo.lock, because the core library decides the shape of
-      # the data they read. bin/sync-tearsheet.sh records that version.
+      # the data they read. bin/sync-tearsheet.sh copies that version with the
+      # pages.
       - name: "[5/13] Tearsheet - Check the pages match the chapaty version"
         run: |
           WANT="$(grep -A1 -x 'name = "chapaty"' Cargo.lock | grep -m1 '^version = ' | cut -d'"' -f2)"

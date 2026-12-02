@@ -62,12 +62,12 @@ echo -e "${GREEN}[OK] chapaty is pinned to a published release.${NC}"
 echo -e "\n${YELLOW}[5/13] Checking Tearsheet Pages Match chapaty...${NC}"
 # The core library decides the shape of the data the tearsheet page reads, so
 # the pages in visualization/ belong to one chapaty version. bin/sync-tearsheet.sh
-# records it in visualization/CHAPATY_VERSION when it copies the pages.
+# copies it with the pages into visualization/CHAPATY_VERSION.
 WANT="$(grep -A1 -x 'name = "chapaty"' Cargo.lock | grep -m1 '^version = ' | cut -d'"' -f2)"
 HAVE="$(cat visualization/CHAPATY_VERSION 2>/dev/null || true)"
 if [ "$WANT" != "$HAVE" ]; then
     echo -e "${RED}[FAIL] The tearsheet pages are for chapaty '${HAVE:-unknown}', but Cargo.lock uses chapaty '$WANT'.${NC}"
-    echo "       Rebuild them in chapaty-tearsheet (npm run build), then run: ./bin/sync-tearsheet.sh"
+    echo "       Build new tearsheet pages, then run: ./bin/sync-tearsheet.sh"
     exit 1
 fi
 echo -e "${GREEN}[OK] Tearsheet pages are for chapaty $WANT.${NC}"
