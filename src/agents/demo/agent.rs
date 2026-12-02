@@ -6,7 +6,8 @@ use chrono::{DateTime, Utc};
 use itertools::iproduct;
 use serde::Serialize;
 
-/// Fixed notional per market in USDT. The quantity is derived from the last close.
+/// Fixed notional per market in USDT. The quantity is derived from the last
+/// close.
 const NOTIONAL_USDT: f64 = 10_000.0;
 
 #[derive(Debug, Clone, Serialize)]
@@ -242,7 +243,8 @@ fn desired_direction(fast: f64, slow: f64) -> Option<TradeKind> {
     }
 }
 
-/// A market order fills at the last close, so `notional / close` hits the target notional.
+/// A market order fills at the last close, so `notional / close` hits the
+/// target notional.
 fn quantity_for_notional(notional: f64, price: f64) -> Quantity {
     Quantity(notional / price)
 }
@@ -255,7 +257,6 @@ const fn ohlcv_id(pair: SpotPair) -> OhlcvId {
         period: Period::Day(1),
     }
 }
-
 
 // ================================================================================================
 // Grid Generator
