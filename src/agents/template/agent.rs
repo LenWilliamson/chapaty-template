@@ -260,6 +260,8 @@ impl Agent for TemplateAgent {
         //    disagree, because the engine closes a trade on its stop loss or
         //    take profit without telling the state machine. Always treat the
         //    engine as the source of truth for whether a trade is still open.
+        //    This lookup covers all markets. For an agent that trades several
+        //    markets, use `find_active_trade_for_agent_in_market`.
         let active_trade = obs.states.find_active_trade_for_agent(&self.identifier());
         let market_id: MarketId = self.ohlcv_future_id.into();
 

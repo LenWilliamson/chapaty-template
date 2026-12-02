@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local image build check. Run before pushing a Dockerfile change:
-#   ./bin/build-images.sh [base|agent|tearsheet|all] [--amd64]
+#   ./bin/build-images.sh [base|agent|all] [--amd64]
 #
 # The real builds happen in CI, which is also the only thing that pushes. This
 # script exists so that a Dockerfile you just edited can be proved to build at
@@ -44,11 +44,11 @@ CROSS_BUILD=0
 # elements when it is not.
 
 # The flag is accepted in any position, so that both of these read naturally:
-#   ./bin/build-images.sh tearsheet --amd64
-#   ./bin/build-images.sh --amd64 tearsheet
+#   ./bin/build-images.sh agent --amd64
+#   ./bin/build-images.sh --amd64 agent
 for arg in "$@"; do
     case "$arg" in
-        base|agent|tearsheet|all)
+        base|agent|all)
             TARGET="$arg"
             ;;
         --amd64)
@@ -59,12 +59,11 @@ for arg in "$@"; do
             PLATFORM_ARGS=(--platform linux/amd64)
             ;;
         -h|--help)
-            echo "Usage: ./bin/build-images.sh [base|agent|tearsheet|all] [--amd64]"
+            echo "Usage: ./bin/build-images.sh [base|agent|all] [--amd64]"
             echo ""
             echo "  base       Rust dependency build environment (slow)"
             echo "  agent      per run strategy image, needs the base image locally"
-            echo "  tearsheet  Python QuantStats report image"
-            echo "  all        all three, in dependency order (default)"
+            echo "  all        both, in dependency order (default)"
             echo ""
             echo "  --amd64    build for linux/amd64 instead of this machine"
             echo ""
@@ -74,7 +73,7 @@ for arg in "$@"; do
             ;;
         *)
             echo -e "${RED}[FAIL] Unknown argument: $arg${NC}"
-            echo "       Usage: ./bin/build-images.sh [base|agent|tearsheet|all] [--amd64]"
+            echo "       Usage: ./bin/build-images.sh [base|agent|all] [--amd64]"
             exit 1
             ;;
     esac
@@ -94,13 +93,12 @@ if [ -z "$VERSION" ]; then
     exit 1
 fi
 
-# A cargo version can carry build metadata after a plus sign, as 1.3.5+2 does,
+# A cargo version can carry build metadata after a plus sign, as 1.4.2+1 does,
 # and a plus sign is not a legal character in a Docker tag. It becomes a dash,
 # which is the same rewrite CI applies, so local and published tags match.
 TAG="${VERSION//+/-}"
 
 BASE_IMAGE="${REGISTRY}/btrun-base:${TAG}"
-TEARSHEET_IMAGE="${REGISTRY}/btrun-tearsheet:${TAG}"
 
 # This tag is only ever built on a developer machine and is never pushed. It
 # exists solely to prove that Dockerfile.agent still builds after an edit.
@@ -229,22 +227,6 @@ if [ "$TARGET" = "agent" ] || [ "$TARGET" = "all" ]; then
     smoke_test_agent "$AGENT_IMAGE" || { echo -e "${RED}[FAIL] agent image smoke test failed.${NC}"; exit 1; }
     echo -e "${GREEN}[OK] agent image carries the real program.${NC}"
     BUILT+=("$AGENT_IMAGE")
-fi
-
-# ==============================================================================
-# tearsheet
-# ==============================================================================
-
-if [ "$TARGET" = "tearsheet" ] || [ "$TARGET" = "all" ]; then
-    # This one takes the repository root as its context, like the base image,
-    # because it copies out of visualization/.
-    echo -e "\n${YELLOW}[tearsheet] Building $TEARSHEET_IMAGE ...${NC}"
-    docker build ${PLATFORM_ARGS[@]+"${PLATFORM_ARGS[@]}"} \
-        -f deploy/docker/Dockerfile.tearsheet \
-        -t "$TEARSHEET_IMAGE" \
-        .
-    echo -e "${GREEN}[OK] tearsheet image built.${NC}"
-    BUILT+=("$TEARSHEET_IMAGE")
 fi
 
 # ==============================================================================

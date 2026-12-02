@@ -142,7 +142,7 @@ Once approved, build the strategy using the modern Rust (non-`mod.rs`) directory
    `backtest` is generic over the concrete agent type, so each match arm monomorphizes independently. The log label comes from `Agent::identifier()`, so the agent owns its display name.
 
    **Required guarantees (same as before):**
-   - **Single Agent Evaluation:** `backtest` always runs the baseline first and writes the journal, cumulative returns, portfolio performance, trade stats, and EOD equity curve. This guarantees the Python visualization script succeeds.
+   - **Single Agent Evaluation:** `backtest` always runs the baseline first and writes the journal, cumulative returns, portfolio performance, trade stats, and EOD equity curve. This guarantees that `tearsheet.html` can be written.
    - **Grid Search Execution:** The grid builder returns `Vec<(usize, Agent)>` with UIDs assigned via `.enumerate()`, passed directly to `env.evaluate_agents()` for `rayon` parallelization.
    - **Runtime Estimation:** Before launching massive grid searches (e.g., 1M+ agents), benchmark the baseline and estimate total wait time as `(single_agent_time * grid.len()) / cpu_cores`.
 
@@ -154,7 +154,7 @@ Summarize the completion for the user in plain English:
 - A 2-sentence recap of the entry/exit logic.
 - Tell them to run `make run` to backtest and generate the HTML tearsheet.
 
-_Note for LLM: If `make run` throws a Python error because `journal.csv` is missing, you failed the instruction in Phase 4. Ensure `main.rs` always evaluates a single agent to produce the journal._
+_Note for LLM: If `make run` writes the error page as `tearsheet.html`, or no tearsheet at all, check Phase 4. Ensure `main.rs` always evaluates a single agent to produce the journal, and keep the tearsheet step at the end of `backtest`._
 
 ## Hard Engine Rules & Constraints
 
@@ -171,7 +171,7 @@ _Note for LLM: If `make run` throws a Python error because `journal.csv` is miss
 
 2. **Observation Space Rules:**
    - To scan price history, use `obs.market_view.ohlcv().rev_iter(id)` (searches newest to oldest).
-   - To check agent positions, iterate the hot path via `obs.states.iter_live()` or `obs.states.any_active_trade_for_agent()`.
+   - To check agent positions, iterate the hot path via `obs.states.iter_live()` or `obs.states.any_active_trade_for_agent()`. That call looks at **all markets**. For an agent that trades several markets, use `obs.states.any_active_trade_for_agent_in_market(&id, &market_id)` (and the `find_*_in_market` variants), so a position in one market is never mistaken for a position in another.
 3. **Never add `<'a>` lifetimes** to user-facing strategy code. Use `.clone()` or `Copy` types.
 4. **Error Handling:** All strategy functions must return `ChapatyResult<T>`.
 5. **Event Loop & Missing Price Data:** In financial simulations with multiple streams, data starts at different times. Additionally, news events can arrive on weekends when markets are closed. Therefore, `obs.market_view.try_resolved_close_price(symbol)` may return an error if data hasn't streamed in yet.
@@ -184,4 +184,4 @@ _Note for LLM: If `make run` throws a Python error because `journal.csv` is miss
    ```
    Do not blindly fire market orders without checking if price data exists; otherwise, it will be rejected as an invalid action.
 6. **Streaming warmup must fit in one episode:** The agent's `reset()` runs at every episode boundary and clears every streaming indicator. If an indicator's warmup is longer than one episode (for example an EMA(20) on daily candles with `EpisodeLength::Day`), it never produces a value, the agent never trades, and the run still finishes without an error. Check this in the spec (Phase 3, section 2) and again before handoff.
-7. **Python Visualization is Off-Limits:** Do not modify `visualization/generate_tearsheet.py`. It defensively handles `groupby("date")` logic for EOD downsampling. Leave it exactly as is.
+7. **The Tearsheet is Off-Limits:** Do not modify `src/tearsheet.rs` or the files in `visualization/`. The pages are prebuilt and must match the core library version. Leave them exactly as they are.

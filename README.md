@@ -11,11 +11,11 @@ The fastest way to build quantitative trading agents in Rust.
 
 ---
 
-**Chapaty** brings a familiar [Gym-style API][gymnasium] (`reset`, `step`, `act`) to algorithmic trading research. Built in Rust for high-performance parallel backtesting, this template provides an LLM-friendly workflow and automated [QuantStats](https://github.com/ranaroussi/quantstats) HTML tearsheets out of the box.
+**Chapaty** brings a familiar [Gym-style API][gymnasium] (`reset`, `step`, `act`) to algorithmic trading research. Built in Rust for high-performance parallel backtesting, this template provides an LLM-friendly workflow and an interactive HTML tearsheet after every run, out of the box. The tearsheet is one file that works offline and can be shared.
 
-![End-to-end Chapaty workflow: running `make run` executes the demo strategy and produces a QuantStats tearsheet.][workflow-gif]
+![End-to-end Chapaty workflow: running `make run` executes the demo strategy and produces a tearsheet.][workflow-gif]
 
-> _End-to-end workflow: `make run` executes the shipped demo agent and generates a QuantStats tearsheet._
+> _End-to-end workflow: `make run` executes the shipped demo agent and writes a tearsheet._
 
 ## Quick Start (60 seconds)
 
@@ -29,13 +29,13 @@ cd ct
 # Optional: remove template maintainer files
 make eject
 
-# 2. Check dependencies (Rust + Python)
+# 2. Check dependencies (Rust)
 make doctor
 
-# 3. Compile the project and install visualization dependencies
+# 3. Compile the project
 make setup
 
-# 4. Run the shipped demo agent and generate a tearsheet
+# 4. Run the shipped demo agent and write a tearsheet
 make run
 
 # 5. Open the resulting HTML report
@@ -48,7 +48,6 @@ open chapaty/reports/demo/tearsheet.html        # macOS
 | Tool                         | Installation                                                                                             |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
 | **Rust** (`rustup`, `cargo`) | [rust-lang.org/tools/install](https://www.rust-lang.org/tools/install) (Requires 1.100.0+, Edition 2024) |
-| **Python** (`3.13.1+`)       | [pyenv](https://github.com/pyenv/pyenv#installation) is recommended.                                     |
 | **LLM Environment**          | Claude Code, DeepSeek, Gemini CLI, Aider, Cursor, etc.                                                   |
 
 ## Windows Users
@@ -77,17 +76,17 @@ Need a specific indicator we don't have? Please open a **Feature Request** on th
 
 ## Staying Updated
 
-Chapaty is evolving. To pull the latest AI prompts and updated visualization scripts without breaking your custom strategies:
+Chapaty is evolving. To pull the latest AI prompts and updated tearsheet pages without breaking your custom strategies:
 
 ```bash
 make update
 ```
 
-This synchronizes `AI.md`, the entire `.ai/` directory, and the `visualization/` directory with the upstream `main` branch, runs a global `cargo update` to fetch the latest patch versions of all Rust dependencies, and finally refreshes the `Makefile` itself.
+This synchronizes `AI.md`, the entire `.ai/` directory, the `visualization/` directory, and `src/tearsheet.rs` with the upstream `main` branch, runs a global `cargo update` to fetch the latest patch versions of all Rust dependencies, and finally refreshes the `Makefile` itself.
 
 If the `Makefile` changed, re-run `make update` **once** to apply the new logic.
 
-> **Warning:** Any manual changes to `AI.md`, the `.ai/` directory, the `visualization/` directory, or the `Makefile` will be overwritten. Your `src/` directory and `Cargo.toml` are left untouched — only `cargo update` will modify `Cargo.lock`.
+> **Warning:** Any manual changes to `AI.md`, the `.ai/` directory, the `visualization/` directory, `src/tearsheet.rs`, or the `Makefile` will be overwritten. The rest of your `src/` directory and `Cargo.toml` are left untouched — only `cargo update` will modify `Cargo.lock`.
 
 ## Version Compatibility
 
@@ -97,7 +96,8 @@ If you need to pin your repository to a historical version, you can check out a 
 
 | Template Tag | Core `chapaty` Version | Notes         |
 | ------------ | ---------------------- | ------------- |
-| `v1.4.2+x`   | `1.4.2`                | Active Stable |
+| `v1.4.5+x`   | `1.4.5`                | Active Stable |
+| `v1.4.2+x`   | `1.4.2`                | Legacy        |
 | `v1.4.1+x`   | `1.4.1`                | Legacy        |
 | `v1.4.0+x`   | `1.4.0`                | Legacy        |
 | `v1.3.7+x`   | `1.3.7`                | Legacy        |
@@ -114,9 +114,17 @@ If you need to pin your repository to a historical version, you can check out a 
 
 _(Example: Checking out tag `v1.1.2+5` guarantees you are using the 5th iteration of the template designed specifically for `chapaty v1.1.2`.)_
 
+## Tearsheet Pages
+
+The three pages in `visualization/` come prebuilt and are compiled into the binary by `src/tearsheet.rs`. After a run, it fills in the results and writes `tearsheet.html`: the dashboard when there are trades, a "no trades" page when there are none, and an error page if making the page failed.
+
+The core library decides the shape of the data the pages read, so the pages belong to one `chapaty` version. As a template user, `make update` brings you matching pages, so you never build them yourself.
+
+Template maintainers copy new pages in with `./bin/sync-tearsheet.sh` (`make eject` removes the script). It only copies pages whose `chapaty` version is the one in `Cargo.lock`. `bin/pre-push.sh` and CI fail when the template moves to another version without a new sync.
+
 ## Repository Layout
 
-Run `make eject` to delete the template maintainer files.
+Run `make eject` to delete the template maintainer files, marked "you may delete this" below. `visualization/` stays, because the tearsheet pages are compiled into the binary.
 
 ```text
 chapaty-template/
@@ -136,12 +144,12 @@ chapaty-template/
 │       └── ci.yaml              # CI/CD pipeline (you may delete this)
 ├── bin/
 │   ├── build-images.sh          # Builds the container images locally, never pushes (you may delete this)
-│   └── pre-push.sh              # fmt + clippy + audit + test + doc + build (you may delete this)
+│   ├── pre-push.sh              # fmt + clippy + audit + test + doc + build (you may delete this)
+│   └── sync-tearsheet.sh        # Copies new tearsheet pages into visualization/ (you may delete this)
 ├── deploy/
 │   └── docker/                  # Container images for the hosted service (you may delete this)
 │       ├── Dockerfile.agent     # Per run image: compiles one strategy, then a tiny runtime image
-│       ├── Dockerfile.base      # Prebuilt dependency tree, so a per run build takes seconds
-│       └── Dockerfile.tearsheet # Python image that turns a finished backtest into the HTML report
+│       └── Dockerfile.base      # Prebuilt dependency tree, so a per run build takes seconds
 ├── chapaty/
 │   └── reports/
 │       └── <agent>/             # Output reports and CSVs (generated after `make run`)
@@ -150,8 +158,8 @@ chapaty-template/
 │           ├── journal.csv
 │           ├── leaderboard.csv
 │           ├── portfolio_performance.csv
-│           ├── tearsheet.html   # QuantStats report
-│           └── trade_statistics.csv
+│           ├── trade_statistics.csv
+│           └── tearsheet.html   # Interactive report, one file, works offline
 ├── src/
 │   ├── agents/                  # Your strategies live here
 │   │   ├── demo/                # Shipped demo (safe to delete/override)
@@ -164,13 +172,17 @@ chapaty-template/
 │   │   └── template.rs
 │   ├── agents.rs
 │   ├── crash.rs                 # Panic hook + fatal-error reporting (stderr + optional GCS upload)
-│   └── main.rs                  # Runner (async tokio main)
-├── visualization/
-│   ├── generate_tearsheet.py    # pandas + quantstats HTML tearsheet
-│   └── requirements.txt
+│   ├── main.rs                  # Runner (async tokio main)
+│   └── tearsheet.rs             # Writes tearsheet.html (falls back to the error page, synced by `make update`, do not edit)
+├── visualization/               # Prebuilt tearsheet pages (do not edit)
+│   ├── CHAPATY_VERSION          # The chapaty version the pages were synced for
+│   ├── dashboard.html
+│   ├── error.html
+│   └── no-data.html
 ├── .gitignore
 ├── Cargo.lock
 ├── Cargo.toml
+├── clippy.toml                  # Clippy config (unwrap and expect are allowed in tests)
 ├── LICENSE
 ├── Makefile
 ├── README.md
@@ -185,7 +197,7 @@ chapaty-template/
 
 **Issue Tracking:**
 
-- [Template Issues][template-repo-issues]: Open issues here if the `Makefile`, Python script, or CI pipelines are broken.
+- [Template Issues][template-repo-issues]: Open issues here if the `Makefile`, the tearsheet, or CI pipelines are broken.
 - [Chapaty Core Issues][chapaty-repo-issues]: Open issues here for bugs in the chapaty lib, memory leaks, or new Technical Indicator requests, etc.
 
 Before submitting a Pull Request to this template, please verify your changes pass:

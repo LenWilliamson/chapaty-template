@@ -27,11 +27,6 @@ target
 # Chapaty outputs
 /chapaty/reports/
 
-# Python visualization
-/visualization/__pycache__/
-.venv/
-*.pyc
-
 # OS generated files
 .DS_Store
 .DS_Store?

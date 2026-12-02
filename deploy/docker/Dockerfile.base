@@ -86,6 +86,11 @@ RUN mkdir -p src \
 # src/agents/template.rs, which declare the matching module chain.
 COPY src ./src
 
+# The tearsheet pages are compiled into the binary with include_str!, so they
+# have to be present for the build. They are prebuilt and only change when new
+# pages are synced in.
+COPY visualization ./visualization
+
 # The target/release holds a compiled artifact for every dependency, so a later
 # build that changes only the strategy file has nothing left to do except
 # recompile the chapaty-template binary itself.

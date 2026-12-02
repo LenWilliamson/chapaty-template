@@ -10,7 +10,7 @@ Always start agent files and runners with the prelude:
 use chapaty::prelude::*;
 ```
 
-This brings in the core traits and states (`Agent`, `Environment`, `Observation`, `Actions`), action commands (`OpenCmd`, `MarketCloseCmd`, `ModifyCmd`, `CancelCmd`), strong primitives (`Price`, `Quantity`, `Tick`, `Volume`, `TradeId`), queries and their stream IDs (`OhlcvSpotQuery` and `OhlcvId`, and so on), config and filter types (`EnvConfig`, `FilterConfig`, `EpisodeLength`, `DataSource`), domain enums (`Symbol`, `SpotPair`, `Period`, `DataBroker`, `Exchange`), batch indicator IDs (`SmaId`, `EmaId`, `RsiId`, `AtrId`, `OhlcvSessionId`), indicator configs shared by batch and streaming (`SmaWindow`, `EmaConfig`, `RsiConfig`, `RmaConfig`, `AtrConfig`, `RollingVwapConfig`, `SessionCfg`, `EwmSeed`, `RsiFlat`, `DeviationKind`), streaming indicators and their trait (`StreamingSma`, `StreamingRsi`, `StreamingRollingOhlcvVwap`, `StreamingIndicator`, and more, see section 12b), errors (`ChapatyResult`, `ChapatyError`, `AgentError`), and I/O configs (`FileConfig`, `IoConfig`, `StorageLocation`).
+This brings in the core traits and states (`Agent`, `Environment`, `Observation`, `Actions`), action commands (`OpenCmd`, `MarketCloseCmd`, `ModifyCmd`, `CancelCmd`), strong primitives (`Price`, `Quantity`, `Tick`, `Volume`, `TradeId`), queries and their stream IDs (`OhlcvSpotQuery` and `OhlcvId`, and so on), config and filter types (`EnvConfig`, `FilterConfig`, `EpisodeLength`, `DataSource`), domain enums (`Symbol`, `SpotPair`, `Period`, `DataBroker`, `Exchange`), batch indicator IDs (`SmaId`, `EmaId`, `RsiId`, `AtrId`, `OhlcvSessionId`), indicator configs shared by batch and streaming (`SmaWindow`, `EmaConfig`, `RsiConfig`, `RmaConfig`, `AtrConfig`, `RollingVwapConfig`, `SessionCfg`, `EwmSeed`, `RsiFlat`, `DeviationKind`), streaming indicators and their trait (`StreamingSma`, `StreamingRsi`, `StreamingRollingOhlcvVwap`, `StreamingIndicator`, and more, see section 12b), errors (`ChapatyResult`, `ChapatyError`, `AgentError`), I/O configs (`FileConfig`, `IoConfig`, `StorageLocation`), and the report types you name in code (`Journal`, `EquityCurveReport`, `Leaderboard`, `GroupCol`, see the Report API in section 10).
 
 _Tip: read `src/agents/demo/agent.rs` in this repository for a complete, simple reference implementation._
 
@@ -373,15 +373,23 @@ let markets: &[MarketId] = obs.market_view.market_ids();
 The engine splits trades into two groups. Live trades are pending and active ones, and they are cheap to iterate. Archived trades are closed and canceled ones, which you normally only read for reporting.
 
 ```rust
-// The two calls almost every agent needs.
-let busy = obs.states.any_active_trade_for_agent(&self.identifier());          // bool
+// The calls almost every agent needs. They look at all markets.
+let busy = obs.states.any_active_trade_for_agent(&self.identifier());          // bool, in ANY market
 if let Some((market_id, trade)) = obs.states.find_active_trade_for_agent(&self.agent_id) {
-    let id = trade.trade_id();
+    let id = trade.trade_id();                                                 // first one found, in ANY market
+}
+
+// For one specific market, use the `_in_market` versions.
+let busy_here = obs.states.any_active_trade_for_agent_in_market(&self.agent_id, &market_id); // bool
+if let Some(trade) = obs.states.find_active_trade_for_agent_in_market(&self.agent_id, &market_id) {
+    let id = trade.trade_id();                                                 // Option<&State>, this market only
 }
 
 // Orders that have not filled yet.
-let waiting = obs.states.any_pending_trade_for_agent(&self.agent_id);         // bool
+let waiting = obs.states.any_pending_trade_for_agent(&self.agent_id);         // bool, in ANY market
 let first_pending = obs.states.find_pending_trade_for_agent(&self.agent_id);  // Option<(MarketId, &State)>
+let waiting_here = obs.states.any_pending_trade_for_agent_in_market(&self.agent_id, &market_id); // bool
+let pending_here = obs.states.find_pending_trade_for_agent_in_market(&self.agent_id, &market_id); // Option<&State>
 
 // Every live trade of this agent, pending and active. Use this when one check is
 // not enough, for example to cancel the sibling of a filled bracket order.
@@ -406,6 +414,8 @@ let markets = obs.states.markets();                    // iterator over MarketId
 ```
 
 **Important:** a limit order that has not filled yet is **pending**, not active. `any_active_trade_for_agent` and `find_active_trade_for_agent` ignore pending orders on purpose, so a strategy that only calls those will think it is flat while its orders are still working. Use the pending helpers, or `live_trades_for_agent` when you need to see both kinds at once.
+
+**Important for several markets:** `any_*_trade_for_agent` and `find_*_trade_for_agent` look at **all markets**. If your agent trades more than one market, a position in BTC/USDT answers a question about ETH/USDT, and you can close or open the wrong thing. Use the `*_in_market` versions for that, which take the `MarketId` and only look at that market. They are cheaper too, because only the trades of that one market are scanned. If an agent holds several matching trades in one market, which one a `find_*` call returns is unspecified, so do not rely on it being the oldest.
 
 `get_by_id` searches live trades only. It returns `None` once a trade has closed or been canceled.
 
@@ -502,6 +512,11 @@ let mut actions = Actions::new();          // same as Actions::no_op()
 actions.add(market_id, first_action);
 actions.add(market_id, second_action);
 
+// Trading several markets in one step? Reserve room for them up front.
+// Up to two markets are stored inline, so this only allocates for more than two.
+// For example you can pass a capacity of `4`, if `4` markets are traded by this agent.
+let mut actions = Actions::with_capacity(4);
+
 // Chain it.
 let actions = Actions::new()
     .with_action(market_id, first_action)
@@ -548,7 +563,7 @@ This means a reversal works in a single step. Close the current position and ope
 
 ```rust
 let mut actions = Actions::new();
-if let Some((_, trade)) = obs.states.find_active_trade_for_agent(&self.identifier()) {
+if let Some(trade) = obs.states.find_active_trade_for_agent_in_market(&self.identifier(), &market_id) {
     actions.add(market_id, self.close_market(trade.trade_id()));
 }
 actions.add(market_id, self.open_market(TradeKind::Short));
@@ -590,7 +605,7 @@ Action::Modify(ModifyCmd {
 })
 ```
 
-Because Cancel and MarketClose apply to different stages, pair them with the matching lookup from section 8d. Use `find_pending_trade_for_agent` before you cancel, and `find_active_trade_for_agent` before you close.
+Because Cancel and MarketClose apply to different stages, pair them with the matching lookup from section 8d. Use `find_pending_trade_for_agent` before you cancel, and `find_active_trade_for_agent` before you close. With several markets, use the `_in_market` versions, so the trade you target belongs to the market you send the command to.
 
 An `Action` also answers a few questions without matching on the variant, which helps when one agent composes others: `kind()`, `trade_id()`, `agent_id()`, and `is_open()`.
 
@@ -664,6 +679,50 @@ let agents = MyAgentGrid::baseline()?.build()?;
 let leaderboard = env.evaluate_agents(agents, 100)?; // keep top 100
 leaderboard.to_file_sync(&FileConfig::default())?;
 ```
+
+### Report API
+
+`Journal`, `EquityCurveReport`, `Leaderboard` and `GroupCol` are in the prelude. The other report types are returned by these calls, so you rarely name them. Use these calls instead of computing metrics from the trades yourself.
+
+```rust
+let journal: Journal = env.evaluate_agent(&mut agent)?;
+let equity: EquityCurveReport = env.equity_curve_report()?.into_eod()?; // one point per day
+
+// The journal is ordered by `valuation_timestamp`, the time a result counts:
+// the exit of a closed trade, the last valuation of an open one. The account
+// value, drawdowns and return metrics are built on it.
+
+// Whole run
+journal.cumulative_returns()?;
+journal.portfolio_performance()?;
+journal.trade_stats()?;
+
+// Per group. Also: ValuationMonth, EntryYear, TradeKind, and more in `GroupCol`.
+// Every call below also works per group, for example `by_year.selection()`.
+let by_year = journal.group_by([GroupCol::Symbol, GroupCol::ValuationYear]);
+by_year.portfolio_performance()?;
+by_year.trade_stats()?;
+
+// Up to 100 latest, best and worst trades in one table: `selection_kind`
+// (latest, best, worst), `selection_rank` from 1, then the journal columns.
+// Latest: open ones first, then closed, newest first. Best: closed winners,
+// biggest first. Worst: closed trades with return <= 0, biggest loss first.
+journal.selection()?;
+
+// Executed trades by the day or month of their valuation, open ones included.
+// The histogram holds closed trades only.
+journal.daily_returns()?;    // date, net_profit, trade_count
+journal.monthly_returns()?;  // year, month, net_profit, trade_count
+journal.return_histogram()?; // 20 bins of profit per trade, outliers left out
+
+// Drawdown periods, the largest percentage first
+journal.drawdowns()?; // trade by trade
+equity.drawdowns()?; // day by day, open positions included
+```
+
+Every result is a report: `as_df()` gives the Polars `DataFrame` (trait `Report`), `to_json()` gives rows as JSON, and `to_file_sync(&cfg)` writes a file. To name another report type or a column enum, import it from its module, for example `use chapaty::report::selection::Selection;`. Read a column by its enum, for example `PortfolioPerformanceCol::NetProfit.as_str()`, which you import by path: `use chapaty::report::portfolio_performance::PortfolioPerformanceCol;`.
+
+`tearsheet.html` is built from these reports in `src/tearsheet.rs`. Do not change that file (see `agent-plan.md`).
 
 ## 11. Canonical Gym Loop (for custom researchers)
 
