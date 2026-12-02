@@ -40,11 +40,6 @@ LICENSE
 # Generated backtest output from local runs.
 chapaty/reports/
 
-# Tool caches that are pure local state.
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
 # ==============================================================================
 # Rust specific ignores
 # ==============================================================================
@@ -65,17 +60,5 @@ debug
 # Formatting rules are only used by rustfmt, which never runs inside the image.
 rustfmt.toml
 
-# ==============================================================================
-# Python specific ignores
-# ==============================================================================
-# Note that visualization/ itself is not ignored. The tearsheet image copies the
-# script and the pinned requirements out of it, so only the generated files
-# inside it are excluded.
-
-# Compiled bytecode from local runs.
-**/__pycache__
-**/*.pyc
-**/*.pyo
-
-# The local developer virtual environment.
-.venv
+# Lint rules are only used by clippy, which never runs inside the image.
+clippy.toml

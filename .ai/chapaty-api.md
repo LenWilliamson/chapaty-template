@@ -10,7 +10,7 @@ Always start agent files and runners with the prelude:
 use chapaty::prelude::*;
 ```
 
-This brings in the core traits and states (`Agent`, `Environment`, `Observation`, `Actions`), action commands (`OpenCmd`, `MarketCloseCmd`, `ModifyCmd`, `CancelCmd`), strong primitives (`Price`, `Quantity`, `Tick`, `Volume`, `TradeId`), queries and their stream IDs (`OhlcvSpotQuery` and `OhlcvId`, and so on), config and filter types (`EnvConfig`, `FilterConfig`, `EpisodeLength`, `DataSource`), domain enums (`Symbol`, `SpotPair`, `Period`, `DataBroker`, `Exchange`), batch indicator IDs (`SmaId`, `EmaId`, `RsiId`, `AtrId`, `OhlcvSessionId`), indicator configs shared by batch and streaming (`SmaWindow`, `EmaConfig`, `RsiConfig`, `RmaConfig`, `AtrConfig`, `RollingVwapConfig`, `SessionCfg`, `EwmSeed`, `RsiFlat`, `DeviationKind`), streaming indicators and their trait (`StreamingSma`, `StreamingRsi`, `StreamingRollingOhlcvVwap`, `StreamingIndicator`, and more, see section 12b), errors (`ChapatyResult`, `ChapatyError`, `AgentError`), and I/O configs (`FileConfig`, `IoConfig`, `StorageLocation`).
+This brings in the core traits and states (`Agent`, `Environment`, `Observation`, `Actions`), action commands (`OpenCmd`, `MarketCloseCmd`, `ModifyCmd`, `CancelCmd`), strong primitives (`Price`, `Quantity`, `Tick`, `Volume`, `TradeId`), queries and their stream IDs (`OhlcvSpotQuery` and `OhlcvId`, and so on), config and filter types (`EnvConfig`, `FilterConfig`, `EpisodeLength`, `DataSource`), domain enums (`Symbol`, `SpotPair`, `Period`, `DataBroker`, `Exchange`), batch indicator IDs (`SmaId`, `EmaId`, `RsiId`, `AtrId`, `OhlcvSessionId`), indicator configs shared by batch and streaming (`SmaWindow`, `EmaConfig`, `RsiConfig`, `RmaConfig`, `AtrConfig`, `RollingVwapConfig`, `SessionCfg`, `EwmSeed`, `RsiFlat`, `DeviationKind`), streaming indicators and their trait (`StreamingSma`, `StreamingRsi`, `StreamingRollingOhlcvVwap`, `StreamingIndicator`, and more, see section 12b), errors (`ChapatyResult`, `ChapatyError`, `AgentError`), I/O configs (`FileConfig`, `IoConfig`, `StorageLocation`), and the report types you name in code (`Journal`, `EquityCurveReport`, `Leaderboard`, `GroupCol`, see the Report API in section 10).
 
 _Tip: read `src/agents/demo/agent.rs` in this repository for a complete, simple reference implementation._
 
@@ -664,6 +664,50 @@ let agents = MyAgentGrid::baseline()?.build()?;
 let leaderboard = env.evaluate_agents(agents, 100)?; // keep top 100
 leaderboard.to_file_sync(&FileConfig::default())?;
 ```
+
+### Report API
+
+`Journal`, `EquityCurveReport`, `Leaderboard` and `GroupCol` are in the prelude. The other report types are returned by these calls, so you rarely name them. Use these calls instead of computing metrics from the trades yourself.
+
+```rust
+let journal: Journal = env.evaluate_agent(&mut agent)?;
+let equity: EquityCurveReport = env.equity_curve_report()?.into_eod()?; // one point per day
+
+// The journal is ordered by `valuation_timestamp`, the time a result counts:
+// the exit of a closed trade, the last valuation of an open one. The account
+// value, drawdowns and return metrics are built on it.
+
+// Whole run
+journal.cumulative_returns()?;
+journal.portfolio_performance()?;
+journal.trade_stats()?;
+
+// Per group. Also: ValuationMonth, EntryYear, TradeKind, and more in `GroupCol`.
+// Every call below also works per group, for example `by_year.selection()`.
+let by_year = journal.group_by([GroupCol::Symbol, GroupCol::ValuationYear]);
+by_year.portfolio_performance()?;
+by_year.trade_stats()?;
+
+// Up to 100 latest, best and worst trades in one table: `selection_kind`
+// (latest, best, worst), `selection_rank` from 1, then the journal columns.
+// Latest: open ones first, then closed, newest first. Best: closed winners,
+// biggest first. Worst: closed trades with return <= 0, biggest loss first.
+journal.selection()?;
+
+// Executed trades by the day or month of their valuation, open ones included.
+// The histogram holds closed trades only.
+journal.daily_returns()?;    // date, net_profit, trade_count
+journal.monthly_returns()?;  // year, month, net_profit, trade_count
+journal.return_histogram()?; // 20 bins of profit per trade, outliers left out
+
+// Drawdown periods, the largest percentage first
+journal.drawdowns()?; // trade by trade
+equity.drawdowns()?; // day by day, open positions included
+```
+
+Every result is a report: `as_df()` gives the Polars `DataFrame` (trait `Report`), `to_json()` gives rows as JSON, and `to_file_sync(&cfg)` writes a file. To name another report type or a column enum, import it from its module, for example `use chapaty::report::selection::Selection;`. Read a column by its enum, for example `PortfolioPerformanceCol::NetProfit.as_str()`, which you import by path: `use chapaty::report::portfolio_performance::PortfolioPerformanceCol;`.
+
+`tearsheet.html` is built from these reports in `src/tearsheet.rs`. Do not change that file (see `agent-plan.md`).
 
 ## 11. Canonical Gym Loop (for custom researchers)
 
