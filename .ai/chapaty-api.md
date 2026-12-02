@@ -373,15 +373,23 @@ let markets: &[MarketId] = obs.market_view.market_ids();
 The engine splits trades into two groups. Live trades are pending and active ones, and they are cheap to iterate. Archived trades are closed and canceled ones, which you normally only read for reporting.
 
 ```rust
-// The two calls almost every agent needs.
-let busy = obs.states.any_active_trade_for_agent(&self.identifier());          // bool
+// The calls almost every agent needs. They look at all markets.
+let busy = obs.states.any_active_trade_for_agent(&self.identifier());          // bool, in ANY market
 if let Some((market_id, trade)) = obs.states.find_active_trade_for_agent(&self.agent_id) {
-    let id = trade.trade_id();
+    let id = trade.trade_id();                                                 // first one found, in ANY market
+}
+
+// For one specific market, use the `_in_market` versions.
+let busy_here = obs.states.any_active_trade_for_agent_in_market(&self.agent_id, &market_id); // bool
+if let Some(trade) = obs.states.find_active_trade_for_agent_in_market(&self.agent_id, &market_id) {
+    let id = trade.trade_id();                                                 // Option<&State>, this market only
 }
 
 // Orders that have not filled yet.
-let waiting = obs.states.any_pending_trade_for_agent(&self.agent_id);         // bool
+let waiting = obs.states.any_pending_trade_for_agent(&self.agent_id);         // bool, in ANY market
 let first_pending = obs.states.find_pending_trade_for_agent(&self.agent_id);  // Option<(MarketId, &State)>
+let waiting_here = obs.states.any_pending_trade_for_agent_in_market(&self.agent_id, &market_id); // bool
+let pending_here = obs.states.find_pending_trade_for_agent_in_market(&self.agent_id, &market_id); // Option<&State>
 
 // Every live trade of this agent, pending and active. Use this when one check is
 // not enough, for example to cancel the sibling of a filled bracket order.
@@ -406,6 +414,8 @@ let markets = obs.states.markets();                    // iterator over MarketId
 ```
 
 **Important:** a limit order that has not filled yet is **pending**, not active. `any_active_trade_for_agent` and `find_active_trade_for_agent` ignore pending orders on purpose, so a strategy that only calls those will think it is flat while its orders are still working. Use the pending helpers, or `live_trades_for_agent` when you need to see both kinds at once.
+
+**Important for several markets:** `any_*_trade_for_agent` and `find_*_trade_for_agent` look at **all markets**. If your agent trades more than one market, a position in BTC/USDT answers a question about ETH/USDT, and you can close or open the wrong thing. Use the `*_in_market` versions for that, which take the `MarketId` and only look at that market. They are cheaper too, because only the trades of that one market are scanned. If an agent holds several matching trades in one market, which one a `find_*` call returns is unspecified, so do not rely on it being the oldest.
 
 `get_by_id` searches live trades only. It returns `None` once a trade has closed or been canceled.
 
@@ -502,6 +512,11 @@ let mut actions = Actions::new();          // same as Actions::no_op()
 actions.add(market_id, first_action);
 actions.add(market_id, second_action);
 
+// Trading several markets in one step? Reserve room for them up front.
+// Up to two markets are stored inline, so this only allocates for more than two.
+// For example you can pass a capacity of `4`, if `4` markets are traded by this agent.
+let mut actions = Actions::with_capacity(4);
+
 // Chain it.
 let actions = Actions::new()
     .with_action(market_id, first_action)
@@ -548,7 +563,7 @@ This means a reversal works in a single step. Close the current position and ope
 
 ```rust
 let mut actions = Actions::new();
-if let Some((_, trade)) = obs.states.find_active_trade_for_agent(&self.identifier()) {
+if let Some(trade) = obs.states.find_active_trade_for_agent_in_market(&self.identifier(), &market_id) {
     actions.add(market_id, self.close_market(trade.trade_id()));
 }
 actions.add(market_id, self.open_market(TradeKind::Short));
@@ -590,7 +605,7 @@ Action::Modify(ModifyCmd {
 })
 ```
 
-Because Cancel and MarketClose apply to different stages, pair them with the matching lookup from section 8d. Use `find_pending_trade_for_agent` before you cancel, and `find_active_trade_for_agent` before you close.
+Because Cancel and MarketClose apply to different stages, pair them with the matching lookup from section 8d. Use `find_pending_trade_for_agent` before you cancel, and `find_active_trade_for_agent` before you close. With several markets, use the `_in_market` versions, so the trade you target belongs to the market you send the command to.
 
 An `Action` also answers a few questions without matching on the variant, which helps when one agent composes others: `kind()`, `trade_id()`, `agent_id()`, and `is_open()`.
 

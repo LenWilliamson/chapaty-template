@@ -502,9 +502,7 @@ dependencies = [
 
 [[package]]
 name = "chapaty"
-version = "1.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c7c2db3a17cd954de3afd51731ee0be0cc98093ea5d5c4b40d5b81daa0f3cac1"
+version = "1.4.4"
 dependencies = [
  "async-channel",
  "blake3",
@@ -543,7 +541,7 @@ dependencies = [
 
 [[package]]
 name = "chapaty-template"
-version = "1.4.3"
+version = "1.4.4"
 dependencies = [
  "anyhow",
  "chapaty",

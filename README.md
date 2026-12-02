@@ -96,7 +96,8 @@ If you need to pin your repository to a historical version, you can check out a 
 
 | Template Tag | Core `chapaty` Version | Notes         |
 | ------------ | ---------------------- | ------------- |
-| `v1.4.3+x`   | `1.4.3`                | Active Stable |
+| `v1.4.4+x`   | `1.4.4`                | Active Stable |
+| `v1.4.3+x`   | `1.4.3`                | Legacy        |
 | `v1.4.2+x`   | `1.4.2`                | Legacy        |
 | `v1.4.1+x`   | `1.4.1`                | Legacy        |
 | `v1.4.0+x`   | `1.4.0`                | Legacy        |

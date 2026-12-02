@@ -171,7 +171,7 @@ _Note for LLM: If `make run` writes the error page as `tearsheet.html`, or no te
 
 2. **Observation Space Rules:**
    - To scan price history, use `obs.market_view.ohlcv().rev_iter(id)` (searches newest to oldest).
-   - To check agent positions, iterate the hot path via `obs.states.iter_live()` or `obs.states.any_active_trade_for_agent()`.
+   - To check agent positions, iterate the hot path via `obs.states.iter_live()` or `obs.states.any_active_trade_for_agent()`. That call looks at **all markets**. For an agent that trades several markets, use `obs.states.any_active_trade_for_agent_in_market(&id, &market_id)` (and the `find_*_in_market` variants), so a position in one market is never mistaken for a position in another.
 3. **Never add `<'a>` lifetimes** to user-facing strategy code. Use `.clone()` or `Copy` types.
 4. **Error Handling:** All strategy functions must return `ChapatyResult<T>`.
 5. **Event Loop & Missing Price Data:** In financial simulations with multiple streams, data starts at different times. Additionally, news events can arrive on weekends when markets are closed. Therefore, `obs.market_view.try_resolved_close_price(symbol)` may return an error if data hasn't streamed in yet.

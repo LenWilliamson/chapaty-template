@@ -23,7 +23,7 @@ static GRID_SEARCH_LIMIT: LazyLock<usize> = LazyLock::new(|| {
     std::env::var("GRID_SEARCH_LIMIT")
         .ok()
         .and_then(|s| s.trim().parse().ok())
-        .unwrap_or(100)
+        .unwrap_or(1000)
 });
 
 /// Local root directory for all generated reports.
