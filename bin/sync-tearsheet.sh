@@ -25,7 +25,7 @@ for file in "${FILES[@]}"; do
     fi
 done
 
-VERSION="$(grep -A1 -x 'name = "chapaty"' Cargo.lock | grep -m1 '^version = ' | cut -d'"' -f2)"
+VERSION="$(awk -F'"' '/^name = "chapaty"$/ { getline; print $2; exit }' Cargo.lock)"
 if [ -z "$VERSION" ]; then
     echo -e "${RED}[FAIL] Could not read the chapaty version from Cargo.lock.${NC}"
     exit 1

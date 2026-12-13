@@ -56,7 +56,7 @@ jobs:
       # pages.
       - name: "[5/13] Tearsheet - Check the pages match the chapaty version"
         run: |
-          WANT="$(grep -A1 -x 'name = "chapaty"' Cargo.lock | grep -m1 '^version = ' | cut -d'"' -f2)"
+          WANT="$(awk -F'"' '/^name = "chapaty"$/ { getline; print $2; exit }' Cargo.lock)"
           HAVE="$(cat visualization/CHAPATY_VERSION 2>/dev/null || true)"
           if [ "$WANT" != "$HAVE" ]; then
             echo "::error::The tearsheet pages are for chapaty '${HAVE:-unknown}', but Cargo.lock uses chapaty '$WANT'. Run ./bin/sync-tearsheet.sh after rebuilding them.";

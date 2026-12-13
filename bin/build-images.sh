@@ -168,8 +168,8 @@ smoke_test_agent() {
         limit=(timeout 60)
     fi
     output="$(${limit[@]+"${limit[@]}"} docker run --rm ${PLATFORM_ARGS[@]+"${PLATFORM_ARGS[@]}"} "$1" 2>&1 || true)"
-    echo "$output" | head -n 5
-    if ! echo "$output" | grep -q "Loading environment"; then
+    head -n 5 <<< "$output"
+    if ! grep -q "Loading environment" <<< "$output"; then
         echo "The agent image did not print its startup line, so it is not the real program." >&2
         return 1
     fi

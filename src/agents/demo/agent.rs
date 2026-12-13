@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use anyhow::{Context, Result};
 use chapaty::prelude::*;
 use chrono::{DateTime, Utc};
@@ -91,6 +89,7 @@ impl DemoAgent {
             .context("Failed to load trading environment")
     }
 
+    #[expect(clippy::expect_used, reason = "the literal is a valid agent name")]
     pub fn new() -> Self {
         Self {
             btc_id: ohlcv_id(SpotPair::BtcUsdt),
@@ -100,7 +99,9 @@ impl DemoAgent {
             sma_btc: StreamingSmaPair::new(20, 50),
             sma_eth: StreamingSmaPair::new(20, 50),
             trade_counter: 0,
-            agent_id: AgentIdentifier::Named(Arc::new("DemoAgent".to_string())),
+            agent_id: AgentIdentifier::Custom(
+                AgentName::new("DemoAgent").expect("the literal is a valid agent name"),
+            ),
         }
     }
 
