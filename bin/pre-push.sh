@@ -28,8 +28,8 @@ echo -e "\n${YELLOW}[2/13] Checking Formatting (Nightly)...${NC}"
 # rustfmt.toml relies on nightly-only options (imports_granularity, group_imports,
 # wrap_comments, doc_comment_code_block_width, format_macro_bodies), so the format
 # check must run on the nightly toolchain or those options are silently ignored.
-if ! rustup toolchain list | grep -q nightly \
-    || ! rustup component list --toolchain nightly 2>/dev/null | grep -q "rustfmt.*(installed)"; then
+if ! grep -q nightly < <(rustup toolchain list) \
+    || ! grep -q "rustfmt.*(installed)" < <(rustup component list --toolchain nightly 2>/dev/null); then
     echo -e "${RED}[FAIL] Nightly toolchain with rustfmt is required to enforce rustfmt.toml.${NC}"
     echo "       Please run: rustup toolchain install nightly && rustup component add rustfmt --toolchain nightly"
     exit 1
@@ -63,7 +63,7 @@ echo -e "\n${YELLOW}[5/13] Checking Tearsheet Pages Match chapaty...${NC}"
 # The core library decides the shape of the data the tearsheet page reads, so
 # the pages in visualization/ belong to one chapaty version. bin/sync-tearsheet.sh
 # copies it with the pages into visualization/CHAPATY_VERSION.
-WANT="$(grep -A1 -x 'name = "chapaty"' Cargo.lock | grep -m1 '^version = ' | cut -d'"' -f2)"
+WANT="$(awk -F'"' '/^name = "chapaty"$/ { getline; print $2; exit }' Cargo.lock)"
 HAVE="$(cat visualization/CHAPATY_VERSION 2>/dev/null || true)"
 if [ "$WANT" != "$HAVE" ]; then
     echo -e "${RED}[FAIL] The tearsheet pages are for chapaty '${HAVE:-unknown}', but Cargo.lock uses chapaty '$WANT'.${NC}"

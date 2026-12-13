@@ -66,7 +66,7 @@
 //! `act()` with an `AgentState` enum. If your strategy is simpler, delete the
 //! enum and act directly on the observation.
 
-use std::{collections::BTreeSet, sync::Arc};
+use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
 use chapaty::prelude::*;
@@ -164,6 +164,7 @@ impl TemplateAgent {
     }
 
     /// Creates a new agent with the default parameters.
+    #[expect(clippy::expect_used, reason = "the literal is a valid agent name")]
     pub fn new() -> Self {
         Self {
             ohlcv_future_id: ohlcv_future_id(),
@@ -172,7 +173,9 @@ impl TemplateAgent {
             state: AgentState::default(),
             trade_counter: 0,
             last_processed_ts: None,
-            agent_id: AgentIdentifier::Named(Arc::new("TemplateAgent".to_string())),
+            agent_id: AgentIdentifier::Custom(
+                AgentName::new("TemplateAgent").expect("the literal is a valid agent name"),
+            ),
         }
     }
 
