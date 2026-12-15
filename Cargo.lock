@@ -542,7 +542,7 @@ dependencies = [
 
 [[package]]
 name = "chapaty-template"
-version = "1.4.7"
+version = "1.4.7+1"
 dependencies = [
  "anyhow",
  "chapaty",
