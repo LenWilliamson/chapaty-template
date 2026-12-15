@@ -1,0 +1,3 @@
+# The HTML templates are copied from the chapaty engine. Keep them out of the
+# language statistics and collapse them in diffs.
+visualization/*.html linguist-generated=true
