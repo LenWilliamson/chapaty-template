@@ -7,15 +7,11 @@
 
 The fastest way to build quantitative trading agents in Rust.
 
-[▶️ **Try Web Demo**][chapaty] | [🔬 **Read Deep Dive**][blog-deep-dive] | [👾 **Join Discord**][discord]
+[▶️ **Try Web Demo**][chapaty] | [🔬 **Explore Strategies**][strategies] | [👾 **Get Help**][discord]
 
 ---
 
 **Chapaty** brings a familiar [Gym-style API][gymnasium] (`reset`, `step`, `act`) to algorithmic trading research. Built in Rust for high-performance parallel backtesting, this template provides an LLM-friendly workflow and an interactive HTML tearsheet after every run, out of the box. The tearsheet is one file that works offline and can be shared.
-
-![End-to-end Chapaty workflow: running `make run` executes the demo strategy and produces a tearsheet.][workflow-gif]
-
-> _End-to-end workflow: `make run` executes the shipped demo agent and writes a tearsheet._
 
 ## Quick Start (60 seconds)
 
@@ -226,5 +222,4 @@ By using Chapaty, you acknowledge that **you are solely responsible for any trad
 [chapaty-repo-issues]: https://github.com/LenWilliamson/chapaty/issues
 [template-repo-issues]: https://github.com/LenWilliamson/chapaty-template/issues
 [gymnasium]: https://github.com/Farama-Foundation/Gymnasium
-[blog-deep-dive]: https://dev.to/len_chapaty/an-open-source-gym-style-backtesting-framework-for-algorithmic-trading-in-rust-53fg
-[workflow-gif]: https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.amazonaws.com%2Fuploads%2Farticles%2F09ihqa1cehty46nxipg1.gif
+[strategies]: https://chapaty.com/strategies
