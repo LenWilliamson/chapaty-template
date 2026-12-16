@@ -10,7 +10,7 @@ Always start agent files and runners with the prelude:
 use chapaty::prelude::*;
 ```
 
-This brings in the core traits and states (`Agent`, `Environment`, `Observation`, `Actions`), action commands (`OpenCmd`, `MarketCloseCmd`, `ModifyCmd`, `CancelCmd`), strong primitives (`Price`, `Quantity`, `Tick`, `Volume`, `TradeId`), queries and their stream IDs (`OhlcvSpotQuery` and `OhlcvId`, and so on), config and filter types (`EnvConfig`, `FilterConfig`, `EpisodeLength`, `DataSource`), domain enums (`Symbol`, `SpotPair`, `Period`, `DataBroker`, `Exchange`), batch indicator IDs (`SmaId`, `EmaId`, `RsiId`, `AtrId`, `OhlcvSessionId`), indicator configs shared by batch and streaming (`SmaWindow`, `EmaConfig`, `RsiConfig`, `RmaConfig`, `AtrConfig`, `RollingVwapConfig`, `SessionCfg`, `EwmSeed`, `RsiFlat`, `DeviationKind`), streaming indicators and their trait (`StreamingSma`, `StreamingRsi`, `StreamingRollingOhlcvVwap`, `StreamingIndicator`, and more, see section 12b), errors (`ChapatyResult`, `ChapatyError`, `AgentError`), I/O configs (`FileConfig`, `IoConfig`, `StorageLocation`), and the report types you name in code (`Journal`, `EquityCurveReport`, `Leaderboard`, `GroupCol`, see the Report API in section 10).
+This brings in the core traits and states (`Agent`, `Environment`, `Observation`, `Actions`), action commands (`OpenCmd`, `MarketCloseCmd`, `ModifyCmd`, `CancelCmd`), strong primitives (`Price`, `Quantity`, `Tick`, `Volume`, `TradeId`), queries and their stream IDs (`OhlcvSpotQuery` and `OhlcvId`, and so on), the `EventTracker` for following one kind of event (see section 8b2), config and filter types (`EnvConfig`, `FilterConfig`, `EpisodeLength`, `DataSource`), domain enums (`Symbol`, `SpotPair`, `Period`, `DataBroker`, `Exchange`), batch indicator IDs (`SmaId`, `EmaId`, `RsiId`, `AtrId`, `OhlcvSessionId`), indicator configs shared by batch and streaming (`SmaWindow`, `EmaConfig`, `RsiConfig`, `RmaConfig`, `AtrConfig`, `RollingVwapConfig`, `SessionCfg`, `EwmSeed`, `RsiFlat`, `DeviationKind`), streaming indicators and their trait (`StreamingSma`, `StreamingRsi`, `StreamingRollingOhlcvVwap`, `StreamingIndicator`, and more, see section 12b), errors (`ChapatyResult`, `ChapatyError`, `AgentError`), I/O configs (`FileConfig`, `IoConfig`, `StorageLocation`), and the report types you name in code (`Journal`, `EquityCurveReport`, `Leaderboard`, `GroupCol`, see the Report API in section 10).
 
 _Tip: read `src/agents/demo/agent.rs` in this repository for a complete, simple reference implementation._
 
@@ -258,7 +258,7 @@ Agents are stateful structs evaluated in parallel grid searches.
 - **Own your data:** `evaluate_agents` moves agents to worker threads and requires `T: Agent + Send + Serialize + 'static`. Store owned values (numbers, ids, `Arc`, indicators) on the agent, never references. This is one more reason for the no-lifetimes rule in `rust-vibe-rules.md`.
 - **Internal state:** mark it `#[serde(skip)]`. Prefer enums for complex states over several booleans.
 - **Trade identification:** keep an internal `trade_counter: i64` and assign a unique `TradeId(self.trade_counter)` to each order. It must be unique per episode. Increment it before every `OpenCmd`, and reset it to `0` in `reset()`.
-- **`reset()`:** reset plain state and call `.reset()` on every streaming indicator you hold. Never rebuild an indicator here (see section 12b).
+- **`reset()`:** reset plain state and call `.reset()` on every streaming indicator and every `EventTracker` you hold. Never rebuild an indicator here (see section 12b).
 
 ```rust
 pub trait Agent {
@@ -347,6 +347,47 @@ let atr = obs.market_view.atr().last_event(&atr_id);                // Option<&A
 let session = obs.market_view.ohlcv_session().last_event(&sid);     // Option<&OhlcvSession>
 let news = obs.market_view.economic_calendar().last_event(&cal_id); // Option<&EconomicEvent>
 ```
+
+### 8b2. Following one kind of event (`EventTracker`)
+
+The economic calendar mixes kinds of releases. One date can also appear more than once, and a row can be listed before the release without its `actual` value. The newest event is therefore often not the one you want, and the same newest event stays visible for many steps. If you read it with `last_event`, your agent acts on it again and again.
+
+`EventTracker` solves this. It watches one stream and a predicate you give it, and hands out each matching event **once**. It works on any stream that `market_view.view::<Id>()` can open, and the calendar is the common case.
+
+```rust
+// A closure type cannot be written in a struct field, so name the predicate as a function pointer.
+pub type NfpTracker = EventTracker<EconomicCalendarId, fn(&EconomicEvent) -> bool>;
+
+fn is_complete_nfp(e: &EconomicEvent) -> bool {
+    e.news_type.as_deref() == Some("nfp")
+        && e.economic_impact.is_high()
+        && e.actual.is_some()
+        && e.forecast.is_some()
+        && e.previous.is_some()
+}
+
+// In new(): the tracker keeps the stream id, so the agent does not need it again.
+nfp_tracker: EventTracker::new(cal_id, is_complete_nfp),
+
+// In act(), on every step:
+if let Some(release) = self.nfp_tracker.update(&obs) {
+    // A new NFP release. It is returned only this once, so store what you need from it.
+    self.release_time = Some(release.timestamp);
+}
+
+// In reset():
+self.nfp_tracker.reset();
+```
+
+What to rely on:
+
+- `update(&obs)` returns `Option<&Event>`: the newest matching event that arrived since the previous call. It returns `None` when nothing new matches. If several matching events arrived between two calls, only the newest is returned.
+- A row that does not match yet (for example an NFP row without `actual`) is skipped. When the completed row arrives later, it matches and is returned.
+- `last_tracked()` returns the latest event that matched so far, or `None`. Use it if you do not want to store the event yourself.
+- `reset()` forgets everything. Call it from the agent's `reset()`. The tracker derives `Clone` and `Debug`, so it fits into an agent that derives them.
+- Because each event is returned only once, you do not need your own "already handled" flag for it. You do need to keep what you want from it (for example its timestamp) until you have acted.
+
+To get the candle that belongs to a release, use `obs.market_view.find_candle(&ohlcv_id, release.timestamp)`. It returns the candle that contains the timestamp as `Option<Ohlcv>`. A candle is only visible after it closed, so it can be `None` on the step the release arrives. Keep the release time and ask again on the next step.
 
 ### 8c. Price helpers on `market_view`
 
@@ -471,7 +512,7 @@ Use `exit_reason()` when you want to react to how the last trade ended, for exam
 
 - **`Ohlcv`**: `.open`, `.high`, `.low`, `.close` (all `Price`), `.volume` (`Volume`), `.open_timestamp`, `.close_timestamp` (`DateTime<Utc>`). Helper `.direction()` returns `CandleDirection::{Bullish, Bearish, Doji}`. Helper `.aggregated_price(AggregatedPrice::Hlc3)` returns the bar's typical price as a `Price` (also `Hl2`, `Ohlc4`, `Close`). `Ohlcv` is `Copy`, so pass `*candle` where an indicator takes an `Ohlcv` by value.
 - **`TradeEvent`**: `.price` (`Price`), `.quantity` (`Quantity`), `.is_buyer_maker` (`Option<LiquiditySide>`). This is a raw market execution, not your own trade.
-- **`EconomicEvent`**: `.timestamp`, `.actual`, `.forecast`, `.previous` (all `Option<EconomicValue>`), `.economic_impact` (`EconomicEventImpact`).
+- **`EconomicEvent`**: `.timestamp`, `.actual`, `.forecast`, `.previous` (all `Option<EconomicValue>`), `.economic_impact` (`EconomicEventImpact`, with `.is_low()`, `.is_medium()`, `.is_high()`), `.news_type` (`Option<String>`, the kind of release such as `"nfp"`), `.news_name`, `.country_code`, `.currency_code`, `.period`. To follow one kind of release, use the `EventTracker` in section 8b2.
 - **`VolumeProfile` and `Tpo`**: `.poc`, `.value_area_high`, `.value_area_low` (all `Price`).
 - **`OhlcvSession`** (from the batch overnight range): `.session` (`SessionDate`), `.open_timestamp`, `.close_timestamp`, `.high`, `.low`, `.highest_close`, `.lowest_close`, `.volume`, `.vwap`.
 
