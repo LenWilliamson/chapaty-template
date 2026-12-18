@@ -84,7 +84,8 @@ async fn upload_to_gcs(uri: &str, data: String) -> Result<()> {
     Ok(())
 }
 
-/// Returns the cloud path of the crash log: `{prefix}/{agent}/execution_stderr.txt`.
+/// Returns the cloud path of the crash log:
+/// `{prefix}/{agent}/execution_stderr.txt`.
 fn crash_log_uri(prefix: &str) -> String {
     let agent = ACTIVE_AGENT.as_ref();
     join(prefix, &format!("{agent}/{FILE_NAME}"))
