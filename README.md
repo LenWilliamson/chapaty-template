@@ -170,7 +170,7 @@ chapaty-template/
 │   │   │   └── spec.md
 │   │   └── template.rs
 │   ├── agents.rs
-│   ├── crash.rs                 # Panic hook + fatal-error reporting (stderr + optional GCS upload)
+│   ├── crash.rs                 # Panic hook + fatal-error reporting (stderr + crash log next to the cloud results)
 │   ├── main.rs                  # Runner (async tokio main)
 │   └── tearsheet.rs             # Writes tearsheet.html (falls back to the error page, synced by `make update`, do not edit)
 ├── visualization/               # Prebuilt tearsheet pages (do not edit)
