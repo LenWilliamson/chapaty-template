@@ -173,6 +173,9 @@ impl TemplateAgent {
             state: AgentState::default(),
             trade_counter: 0,
             last_processed_ts: None,
+            // The dashboard shows this name. Name the agent after the strategy,
+            // in at most 64 characters. Keep the struct name TemplateAgent,
+            // because main.rs calls it.
             agent_id: AgentIdentifier::Custom(
                 AgentName::new("TemplateAgent").expect("the literal is a valid agent name"),
             ),
