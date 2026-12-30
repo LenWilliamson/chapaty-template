@@ -268,9 +268,9 @@ pub trait Agent {
 }
 ```
 
-_Idiomatic naming:_ `AgentIdentifier::Custom(AgentName::new("MyAgent")?)`
+_Idiomatic naming:_ `AgentIdentifier::new("MyAgent")?`
 
-`AgentName::new` validates the name: it must not be empty and has at most `AgentName::MAX_LEN` (64) characters, counted as characters, not bytes. Otherwise it returns an error. The same check runs when an `AgentIdentifier` is deserialized or parsed with `FromStr`. `AgentIdentifier::Random` is the other variant and needs no name. A constructor like `new()` is usually infallible, so for a literal name use `.expect(...)` there (never inside `act()`, see `rust-vibe-rules.md`) and say in the reason that the literal is a valid agent name.
+`AgentIdentifier::new` validates the name: it must not be empty and has at most `AgentIdentifier::MAX_LEN` (64) characters, counted as characters, not bytes. Otherwise it returns an error. The same check runs when an `AgentIdentifier` is deserialized or parsed with `FromStr`. A constructor like `new()` is usually infallible, so for a literal name use `.expect(...)` there (never inside `act()`, see `rust-vibe-rules.md`) and say in the reason that the literal is a valid agent name.
 
 ## 8. Observation Space
 
