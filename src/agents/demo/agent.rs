@@ -100,7 +100,7 @@ impl DemoAgent {
             sma_eth: StreamingSmaPair::new(20, 50),
             trade_counter: 0,
             agent_id: AgentIdentifier::Custom(
-                AgentName::new("DemoAgent").expect("the literal is a valid agent name"),
+                AgentName::new("SMA Crossover").expect("the literal is a valid agent name"),
             ),
         }
     }
