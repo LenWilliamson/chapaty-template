@@ -75,7 +75,7 @@ These are the actual variants in the current library. If you need one that is no
 - **`Exchange`**: `Binance`, `Cme`.
 - **`AggregatedPrice`** (used by VWAP and session configs): `Hlc3`, `Hl2`, `Ohlc4`, `Close`.
 - **`FutureContract`**: a struct `{ root: FutureRoot, month: ContractMonth, year: ContractYear }`.
-- **`FutureRoot`**: `AudUsd`, `GbpUsd`, `CadUsd`, `EurUsd`, `JpyUsd`, `NzdUsd`, `Btc`, `EminiSp500`, `EminiNasdaq100`.
+- **`FutureRoot`**: `AudUsd`, `GbpUsd`, `CadUsd`, `EurUsd`, `JpyUsd`, `NzdUsd`, `Btc`, `EminiSp500`, `EminiNasdaq100`, `CrudeOil`, `Gold`, `Silver`, `EminiRussell2000`, `TreasuryNote10Y`.
 - **`ContractMonth`**: `January` through `December`.
 - **`ContractYear`**: `Y0` through `Y9` (for example `Y6` means 2026).
 
@@ -181,7 +181,7 @@ async fn environment() -> ChapatyResult<Environment> {
     };
 
     let filter = FilterConfig {
-        allowed_years: Some((2017..=2026).collect()),
+        allowed_years: Some((2017..=2027).collect()),
         ..FilterConfig::default()
     };
 

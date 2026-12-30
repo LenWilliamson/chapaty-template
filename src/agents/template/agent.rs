@@ -146,7 +146,7 @@ impl TemplateAgent {
     pub async fn env() -> Result<Environment> {
         let source = DataSource::Hosted;
         let ohlcv_query = ohlcv_future_query();
-        let allowed_years = (2006..=2026).collect::<BTreeSet<_>>();
+        let allowed_years = (2006..=2027).collect::<BTreeSet<_>>();
         let filter = FilterConfig {
             allowed_years: Some(allowed_years),
             ..FilterConfig::default()
@@ -507,8 +507,8 @@ const fn ohlcv_future_query() -> OhlcvFutureQuery {
         exchange: Some(Exchange::Cme),
         symbol: Symbol::Future(FutureContract {
             root: FutureRoot::EminiNasdaq100,
-            month: ContractMonth::September,
-            year: ContractYear::Y6,
+            month: ContractMonth::March,
+            year: ContractYear::Y7,
         }),
         period: Period::Hour(4),
         batch_size: 1000,
