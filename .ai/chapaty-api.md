@@ -93,7 +93,11 @@ let eurusd = Symbol::Future(FutureContract {
 
 Futures contracts expire, so "the current contract" changes over time. Never copy the contract from an example in this file.
 
-1. **Work out the front month from today's date.** Use the current date and your own knowledge of the root's standard expiry cycle (for example quarterly for the currency and E-mini roots, monthly for roots such as `Btc`). Pick the contract that is the front month now.
+1. **Work out the front month from today's date.** Use the current date and the months in which the root is actively traded. Pick the contract that is the front month now.
+   - Currencies, E-mini roots and `TreasuryNote10Y`: March, June, September, December.
+   - `Btc` and `CrudeOil`: every month.
+   - `Gold`: February, April, June, August, December.
+   - `Silver`: March, May, July, September, December.
 2. **The database may lag behind.** The futures data is only updated about once a quarter and is not rolled over every month. So the current front month may not exist in the data yet.
 3. **Fall back one contract, only for the right symptom.** Try the previous contract only if the query itself fails, or the stream for that contract is empty from the start (the data does not exist). Step back by contract, not by calendar month, and cross the year boundary when needed: if the March 2027 contract (`March`, `Y7`) is missing, try December 2026 (`December`, `Y6`). Go back one contract only. If that also fails, stop and report; do not keep guessing.
 4. **Presets already point to the front month.** Futures presets such as `EnvPreset::NinjaTraderCme6e15m` or `EnvPreset::NinjaTraderCmeEs1mUsOvernightRange` carry no contract month or year in their name. The name only says the root (`6e` is EUR/USD, `Es` is E-mini S&P 500). The data is rolled to the new front month when it is updated, so the contract inside the preset's IDs changes over time. Read it from the variant's rustdoc (`# Available IDs`) and never hard-code it from memory.
